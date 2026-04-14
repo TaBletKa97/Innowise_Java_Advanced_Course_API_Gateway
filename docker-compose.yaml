@@ -1,0 +1,152 @@
+services:
+
+  gateway:
+    image: apigateway
+    restart: on-failure
+    ports:
+      - "8000:8000"
+
+    environment:
+      USER_SERVICE_URL: ${USER_SERVICE_URL}
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL}
+      ORDER_SERVICE_URL: ${ORDER_SERVICE_URL}
+
+  user-service:
+    image: userservice
+    restart: on-failure
+    ports:
+      - "8080:8080"
+    depends_on:
+      user_postgres:
+        condition: service_healthy
+      user_redis:
+        condition: service_healthy
+
+    environment:
+      SPRING_DATASOURCE_URL: ${USER_SERVICE_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${USER_SERVICE_DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
+      SPRING_REDIS_HOST: ${USER_SERVICE_REDIS_HOST}
+      SPRING_REDIS_PORT: ${USER_SERVICE_REDIS_PORT}
+
+  auth-service:
+    image: authservice
+    restart: on-failure
+    ports:
+      - "8081:8081"
+    depends_on:
+      auth_postgres:
+        condition: service_healthy
+      auth_redis:
+        condition: service_healthy
+
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      USER_SERVICE_URL: ${USER_SERVICE_URL}
+      SPRING_DATABASE_URL: ${AUTH_SERVICE_DB_URL}
+      SPRING_DATABASE_USERNAME: ${AUTH_SERVICE_DB_USERNAME}
+      SPRING_DATABASE_PASSWORD: ${AUTH_SERVICE_DB_PASSWORD}
+      SPRING_REDIS_HOST: ${AUTH_SERVICE_REDIS_HOST}
+      SPRING_REDIS_PORT: ${AUTH_SERVICE_REDIS_PORT}
+
+  order-service:
+    image: orderservice
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    depends_on:
+      order_postgres:
+        condition: service_healthy
+
+    environment:
+      SPRING_DATASOURCE_URL: ${ORDER_SERVICE_DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${ORDER_SERVICE_DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${ORDER_SERVICE_DB_PASSWORD}
+      USER_SERVICE_URL: ${USER_SERVICE_URL}
+
+
+  user_redis:
+    image: redis:8.6.1-alpine
+    restart: on-failure
+    ports:
+      - "6379:6379"
+    volumes:
+      - user_service_redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  user_postgres:
+    image: postgres:18-alpine
+    restart: on-failure
+    ports:
+      - "5432:5432"
+    volumes:
+      - user_service_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${USER_SERVICE_DB_USERNAME}
+      POSTGRES_PASSWORD: ${USER_SERVICE_DB_PASSWORD}
+      POSTGRES_DB: ${USER_SERVICE_DB_NAME}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${USER_SERVICE_DB_USERNAME} -d ${USER_SERVICE_DB_NAME}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  auth_postgres:
+    image: postgres:18-alpine
+    restart: on-failure
+    ports:
+      - "5433:5432"
+    volumes:
+      - auth_service_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${AUTH_SERVICE_DB_USERNAME}
+      POSTGRES_PASSWORD: ${AUTH_SERVICE_DB_PASSWORD}
+      POSTGRES_DB: ${AUTH_SERVICE_DB_NAME}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${AUTH_SERVICE_DB_USERNAME} -d ${AUTH_SERVICE_DB_NAME}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  auth_redis:
+    image: redis:8.6.1-alpine
+    restart: on-failure
+    ports:
+      - "6380:6379"
+    volumes:
+      - auth_service_redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  order_postgres:
+    image: postgres:18-alpine
+    restart: on-failure
+    ports:
+      - "5434:5432"
+    volumes:
+      - order_service_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${ORDER_SERVICE_DB_USERNAME}
+      POSTGRES_PASSWORD: ${ORDER_SERVICE_DB_PASSWORD}
+      POSTGRES_DB: ${ORDER_SERVICE_DB_NAME}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${ORDER_SERVICE_DB_USERNAME} -d ${ORDER_SERVICE_DB_NAME}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  user_service_postgres_data:
+  user_service_redis_data:
+
+  auth_service_postgres_data:
+  auth_service_redis_data:
+
+  order_service_postgres_data:
