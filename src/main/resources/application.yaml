@@ -2,6 +2,7 @@ services-url:
   user: ${USER_SERVICE_URL:http://localhost:8080}
   auth: ${AUTH_SERVICE_URL:http://localhost:8081}
   order: ${ORDER_SERVICE_URL:http://localhost:8082}
+  payment: ${PAYMENT_SERVICE_URL:http://localhost:8082}
 
 
 spring:
@@ -33,6 +34,21 @@ spring:
               filters:
                 - ClaimsHeaders
                 - PathIdHider
+
+            - id: payment_service_me
+              uri: ${services-url.payment}
+              predicates:
+                - Path=/users/me/payments,/users/me/payments/total
+              filters:
+                - ClaimsHeaders
+                - PathIdHider
+
+            - id: payment_service_all
+              uri: ${services-url.payment}
+              predicates:
+                - Path=/payments,/payments/**,/orders/{segment}/payment
+              filters:
+                - ClaimsHeaders
 
             - id: user_service_all
               uri: ${services-url.user}
