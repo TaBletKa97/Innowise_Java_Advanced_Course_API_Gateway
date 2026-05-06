@@ -23,7 +23,7 @@ public class AppConfig {
                 .addFilterAt(filter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .authorizeExchange(auth -> auth
                         .pathMatchers("/login", "/register", "/refresh").permitAll()
-                        .pathMatchers("/actuator/health/liveness").permitAll()
+                        .pathMatchers("/actuator/health/*").permitAll()
                         .anyExchange().authenticated()
                 )
                 .build();
