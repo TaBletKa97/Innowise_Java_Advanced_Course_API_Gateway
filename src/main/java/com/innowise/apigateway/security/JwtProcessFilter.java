@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
@@ -50,13 +51,18 @@ public class JwtProcessFilter implements WebFilter {
                     })
                     .onErrorResume(e -> {
                         log.error(e.getMessage(), e);
-                        exchange.getResponse().setRawStatusCode(
-                                Integer.parseInt(e.getMessage().substring(0, 3)));
-                        byte[] msg = "Token is invalid or was expired."
-                                .getBytes(StandardCharsets.UTF_8);
+                        int status = 500;
+                        String msg = e.getMessage();
 
+                        if (e instanceof WebClientResponseException) {
+                            status = Integer.parseInt(e.getMessage().substring(0, 3));
+                            msg = "Token is invalid or was expired.";
+                        }
+
+                        exchange.getResponse().setRawStatusCode(status);
+                        byte[] msgBytes = msg.getBytes(StandardCharsets.UTF_8);
                         DataBuffer wrap = exchange.getResponse()
-                                .bufferFactory().wrap(msg);
+                                .bufferFactory().wrap(msgBytes);
 
                         return exchange.getResponse().writeWith(Mono.just(wrap));
                     });
