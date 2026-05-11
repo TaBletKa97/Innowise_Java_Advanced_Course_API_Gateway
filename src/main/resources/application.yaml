@@ -1,0 +1,53 @@
+services-url:
+  user: ${USER_SERVICE_URL:http://localhost:8080}
+  auth: ${AUTH_SERVICE_URL:http://localhost:8081}
+  order: ${ORDER_SERVICE_URL:http://localhost:8082}
+
+
+spring:
+  application:
+    name: Innowise_Java_Advanced_Course_API-Gateway
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth_service
+              uri: ${services-url.auth}
+              predicates:
+                - Path=/register,/login,/logout,/refresh
+
+            - id: order_service_me
+              uri: ${services-url.order}
+              predicates:
+                - Path=/users/me/orders
+              filters:
+                - ClaimsHeaders
+                - PathIdHider
+
+            - id: user_service_me
+              uri: ${services-url.user}
+              predicates:
+                - Path=/users/me,/users/me/cards
+              filters:
+                - ClaimsHeaders
+                - PathIdHider
+
+            - id: user_service_all
+              uri: ${services-url.user}
+              predicates:
+                - Path=/users,/users/**,/cards,/cards/**
+              filters:
+                - ClaimsHeaders
+
+            - id: order_service_all
+              uri: ${services-url.order}
+              predicates:
+                - Path=/orders,/orders/**,/items,/items/**
+              filters:
+                - ClaimsHeaders
+
+server:
+  port: 8000
+
